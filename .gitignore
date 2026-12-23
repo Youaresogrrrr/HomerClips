@@ -1,0 +1,31 @@
+# Dépendances et outils téléchargés
+node_modules/
+.tools/
+vendor/
+
+# Fichiers générés
+out/
+release/
+dist/
+*.tsbuildinfo
+
+# Journaux
+*.log
+npm-debug.log*
+
+# Secrets et réglages locaux
+.env
+.env.*
+*.pem
+*.pfx
+.claude/
+.vscode/
+.idea/
+
+# Vidéos de test
+*.mp4
+.replay/
+
+# Windows
+Thumbs.db
+desktop.ini

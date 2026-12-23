@@ -1,0 +1,23 @@
+appId: com.homerclips.app
+productName: HomerClips
+directories: { output: release, buildResources: brand }
+files: [out/**, package.json]
+asarUnpack: ['**/*.node']
+extraResources:
+  - { from: vendor/ffmpeg, to: ffmpeg }
+  - { from: vendor/audio, to: audio }
+  - { from: brand, to: brand, filter: ['icon.ico', '*.svg'] }
+win:
+  target: nsis
+  icon: brand/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: HomerClips
+  artifactName: HomerClips-Setup-${version}.exe
+  installerLanguages: [fr_FR]
+  language: '1036'
+electronLanguages: [fr, en-US]
+publish: { provider: github, owner: Youaresogrrrr, repo: HomerClips }
