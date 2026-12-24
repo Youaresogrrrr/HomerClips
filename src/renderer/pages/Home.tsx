@@ -1,9 +1,9 @@
-import { ArrowRight, Circle, Cloud, Gamepad2, Cpu, Film, Gauge, HardDrive, Mic, Monitor, Save, Square, Volume2 } from 'lucide-react';
+import { ArrowRight, Circle, Film, Gamepad2, HardDrive, Monitor, Play, Save, Square } from 'lucide-react';
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { LibraryItem } from '../../shared/types';
-import { act, bytes, clock, saveSettings, useStore } from '../api';
+import { act, ago, bytes, clock, media, saveSettings, useStore } from '../api';
 import { ClipCard } from '../components/clips';
-import { Bar, Empty, GameIcon, Segmented, Status, Switch } from '../components/ui';
+import { Bar, Empty, Segmented, Status, Switch } from '../components/ui';
 import { useNav, type Page } from '../nav';
 import { LibraryDialogs } from './LibraryPage';
 
@@ -17,18 +17,17 @@ export function Home() {
   const favorites = library.filter((i) => i.favorite);
   const used = info ? 1 - info.diskFree / info.diskTotal : 0;
   return <>
-    <div className="head"><div><h1>Bonjour {settings.general.displayName}</h1><p>{state.game ? `${state.game.name} est lancé.` : 'Lancez un jeu, HomerClips s’occupe du reste.'}</p></div></div>
     {state.hotkeyErrors.length > 0 && <div className="banner error"><p className="grow">Un autre logiciel utilise déjà {state.hotkeyErrors.join(', ')}. Choisissez un autre raccourci.</p><SettingsLink section="hotkeys" label="Changer" /></div>}
-    <Deck />
+    <Deck last={clips[0]} />
     <Shelf title="Derniers clips" page="clips" items={clips} empty={<Empty icon={Film} title="Aucun clip pour l’instant">Pendant une partie, appuyez sur {settings.hotkeys.saveReplay} pour garder les {settings.capture.replaySeconds} dernières secondes.</Empty>} />
     {favorites.length > 0 && <Shelf title="Clips favoris" page="clips" items={favorites} />}
     {recordings.length > 0 && <Shelf title="Derniers enregistrements" page="recordings" items={recordings} />}
-    <section className="numbers" aria-label="Statistiques">
+    <section className="card numbers" aria-label="Statistiques">
       <div><b>{clips.length}</b><span className="muted">clip{clips.length > 1 ? 's' : ''}</span></div>
       <div><b>{recordings.length}</b><span className="muted">enregistrement{recordings.length > 1 ? 's' : ''}</span></div>
       <div><b>{clock(library.reduce((n, i) => n + i.duration, 0))}</b><span className="muted">de vidéo</span></div>
       <div><b>{bytes(info?.libraryBytes ?? 0)}</b><span className="muted">utilisés par HomerClips</span></div>
-      <div className="grow" style={{ maxWidth: 380, marginLeft: 'auto', gap: 8 }}><div className="spread small"><span className="row muted" style={{ gap: 8 }}><HardDrive size={15} />Espace disque</span><span>{bytes(info?.diskFree ?? 0)} libres</span></div><Bar value={used} /></div>
+      <div style={{ gap: 10 }}><div className="spread small"><span className="row muted" style={{ gap: 8 }}><HardDrive size={15} />Espace disque</span><span>{bytes(info?.diskFree ?? 0)} libres</span></div><Bar calm value={used} /></div>
     </section>
     <LibraryDialogs />
   </>;
@@ -43,14 +42,15 @@ function Shelf({ title, items, page, empty }: { title: string; items: LibraryIte
   const { go } = useNav();
   return (
     <section className="shelf">
-      <div className="spread"><h2>{title}</h2>{items.length > 0 && <button className="row muted small" style={{ gap: 6 }} onClick={() => go({ page })}>Tout voir<ArrowRight size={15} /></button>}</div>
+      <div className="spread"><h2>{title}</h2>{items.length > 0 && <button className="link" onClick={() => go({ page })}>Tout voir<ArrowRight size={15} /></button>}</div>
       {items.length ? <div className="shelf-row">{items.slice(0, 8).map((i) => <ClipCard key={i.id} item={i} />)}</div> : empty}
     </section>
   );
 }
 
 /** Quick control of the replay. The band shows how much footage can be saved right now. */
-function Deck() {
+function Deck({ last }: { last?: LibraryItem }) {
+  const { play } = useNav();
   const state = useStore('state');
   const settings = useStore('settings');
   const [now, setNow] = useState(Date.now());
@@ -67,31 +67,33 @@ function Deck() {
   const title = filmsDesktop ? 'Bureau' : state.game?.name ?? 'En attente d’un jeu';
   const text = { idle: desktop ? 'Le Replay du bureau est en pause.' : state.game ? 'Replay désactivé pour cette partie.' : 'La détection des jeux est active.', starting: 'La capture démarre.', active: state.fallback ? 'Capture de l’écran du jeu.' : !filmsDesktop ? 'Seule la fenêtre du jeu est capturée.' : state.game ? `Tout l’écran est capturé, ${state.game.name} compris.` : 'Tout l’écran est capturé.', paused: 'Le jeu est réduit : la capture reprendra à son retour.', error: state.error ?? 'La capture s’est arrêtée.' }[state.status];
   const fill = Math.min(1, state.bufferSeconds / state.replaySeconds);
+  const tone = state.recording ? 'rec' : active ? 'green' : state.status === 'error' ? 'red' : running ? 'yellow' : '';
+  const status = state.recording ? 'Enregistrement en cours' : { idle: 'Prêt', starting: 'Démarrage', active: 'Replay en marche', paused: 'En pause', error: 'Erreur' }[state.status];
   return (
-    <section className="card deck" aria-label="Contrôle du Replay">
-      <div className="deck-main">
-        <div className="spread">
-          <div className="deck-title"><GameIcon src={filmsDesktop ? undefined : state.game?.icon} icon={Monitor} /><div className="grow"><h2 className="cut">{title}</h2><p className={state.status === 'error' ? 'tone-error' : 'muted'}>{text}</p></div></div>
-          <div className="row" style={{ gap: 20 }}><Segmented label="Que filmer" value={settings.capture.source} set={(source) => saveSettings({ capture: { source } })} options={[['game', 'Jeu', Gamepad2], ['desktop', 'Bureau', Monitor]]} />
-          <label className="row"><span className="muted">Replay</span><Switch label="Replay" on={running} set={(on) => act('capture:replay', on)} /></label></div>
+    <section className="card hero" aria-label="Contrôle du Replay">
+      {last && <div className="hero-shot" aria-hidden><img src={media('thumb', last.id)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></div>}
+      <div className="hero-top">
+        <div className="hero-main">
+          <div className="hero-title"><Status tone={tone}>{status}</Status><h1>{title}</h1><p className={state.status === 'error' ? 'tone-error' : 'muted'}>{text}</p></div>
+          <div className="row wrap">
+            <button className="btn primary big" disabled={!state.bufferSeconds || state.saving} onClick={() => act('capture:save')}><Save size={18} />{state.saving ? 'Sauvegarde…' : 'Sauvegarder le Replay'}{settings.hotkeys.saveReplay && <kbd>{settings.hotkeys.saveReplay}</kbd>}</button>
+            <button className="btn big" onClick={() => act('capture:record')}>{state.recording ? <Square size={16} fill="#ef4444" stroke="#ef4444" /> : <Circle size={16} fill="#ef4444" stroke="#ef4444" />}{state.recording ? `Arrêter · ${clock((now - state.recording.startedAt) / 1000)}` : 'Enregistrer'}{settings.hotkeys.toggleRecord && <kbd>{settings.hotkeys.toggleRecord}</kbd>}</button>
+          </div>
         </div>
-        <div className="tape">
-          <div className="tape-track" style={{ '--ticks': 15 } as CSSProperties}><div className={`tape-fill ${active ? '' : 'dim'}`} style={{ transform: `scaleX(${fill})` }} /><div className="tape-ticks" /></div>
-          <div className="spread small muted"><span>−{clock(state.replaySeconds)}</span><span>{state.bufferSeconds ? `${state.bufferSeconds} s prêtes à sauvegarder` : 'Rien en mémoire'}</span><span>Maintenant</span></div>
-        </div>
-        <div className="row wrap">
-          <button className="btn primary big" disabled={!state.bufferSeconds || state.saving} onClick={() => act('capture:save')}><Save size={18} />{state.saving ? 'Sauvegarde…' : 'Sauvegarder le Replay'}<kbd>{settings.hotkeys.saveReplay}</kbd></button>
-          <button className="btn big" onClick={() => act('capture:record')}>{state.recording ? <Square size={16} fill="#ef4444" stroke="#ef4444" /> : <Circle size={16} fill="#ef4444" stroke="#ef4444" />}{state.recording ? `Arrêter · ${clock((now - state.recording.startedAt) / 1000)}` : 'Enregistrer'}<kbd>{settings.hotkeys.toggleRecord}</kbd></button>
-        </div>
+        {last && <button className="hero-last" onClick={() => play(last.id)}><i><Play size={16} fill="currentColor" /></i><span><b className="cut">{last.name}</b><span className="muted cut">Dernier clip · {ago(last.createdAt)}</span></span></button>}
       </div>
-      <div className="deck-side">
-        <div className="fact"><span><Gauge size={16} />Moteur</span><Status tone={active ? 'green' : state.status === 'error' ? 'red' : running ? 'yellow' : ''}>{{ idle: 'Prêt', starting: 'Démarrage', active: 'En marche', paused: 'En pause', error: 'Erreur' }[state.status]}</Status></div>
-        <div className="fact"><span><Monitor size={16} />Qualité</span><b>{active ? `${state.width} × ${state.height}` : settings.video.height ? `${settings.video.height}p` : 'Source'}</b></div>
-        <div className="fact"><span><Film size={16} />Images/s</span><b>{active && state.measuredFps ? `${Math.min(state.measuredFps, state.fps)} sur ${state.fps}` : settings.video.fps}</b></div>
-        <div className="fact"><span><Cpu size={16} />Encodeur</span><b>{state.encoder ? encoderName(state.encoder) : settings.video.device === 'cpu' ? 'Processeur' : 'Carte graphique'}</b></div>
-        <div className="fact"><span><Volume2 size={16} />{settings.audio.mode === 'apps' ? 'Applications' : 'Son du PC'}</span>{settings.audio.mode !== 'off' ? <Level kind="system" on={state.audio === 'on'} /> : <b>Coupé</b>}</div>
-        <div className="fact"><span><Mic size={16} />Micro</span><span className="row">{settings.audio.mic && <Level kind="mic" on={state.micActive} />}<Switch label="Microphone" on={settings.audio.mic} set={(mic) => saveSettings({ audio: { mic } })} /></span></div>
-        <div className="fact"><span><Cloud size={16} />Cloud</span><Status tone="">Non connecté</Status></div>
+      <div className="hero-tape">
+        <div className="tape-track" style={{ '--ticks': 15 } as CSSProperties}><div className={`tape-fill ${active ? '' : 'dim'}`} style={{ transform: `translateX(${(1 - fill) * 100}%)` }} />{state.bufferSeconds > 0 && <i className="tape-grip" />}<div className="tape-ticks" /><span className={`tape-label ${state.bufferSeconds ? '' : 'muted'}`}>{state.bufferSeconds ? `${state.bufferSeconds} s prêtes à sauvegarder` : 'Rien en mémoire'}</span></div>
+        <div className="spread small muted"><span>−{clock(state.replaySeconds)}</span><span>Maintenant</span></div>
+      </div>
+      <div className="specs">
+        <div><span>Que filmer</span><div className="live"><Segmented label="Que filmer" value={settings.capture.source} set={(source) => saveSettings({ capture: { source } })} options={[['game', 'Jeu', Gamepad2], ['desktop', 'Bureau', Monitor]]} /></div></div>
+        <div><span>Replay</span><div className="live"><Switch label="Replay" on={running} set={(on) => act('capture:replay', on)} /></div></div>
+        <div><span>Qualité</span><b>{active ? `${state.width} × ${state.height}` : settings.video.height ? `${settings.video.height}p` : 'Comme le jeu'}</b></div>
+        <div><span>Images par seconde</span><b>{active && state.measuredFps ? `${Math.min(state.measuredFps, state.fps)} sur ${state.fps}` : settings.video.fps}</b></div>
+        <div><span>Encodeur</span><b>{state.encoder ? encoderName(state.encoder) : settings.video.device === 'cpu' ? 'Processeur' : 'Carte graphique'}</b></div>
+        <div><span>{settings.audio.mode === 'apps' ? 'Applications' : 'Son du PC'}</span><div className="live">{settings.audio.mode !== 'off' ? <Level kind="system" on={state.audio === 'on'} /> : <b>Coupé</b>}</div></div>
+        <div><span>Micro</span><div className="live"><Switch label="Microphone" on={settings.audio.mic} set={(mic) => saveSettings({ audio: { mic } })} />{settings.audio.mic && <Level kind="mic" on={state.micActive} />}</div></div>
       </div>
     </section>
   );

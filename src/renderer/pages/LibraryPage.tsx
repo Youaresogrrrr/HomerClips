@@ -61,7 +61,7 @@ export function LibraryPage({ type }: { type: ItemType }) {
         <Select label="Jeu" value={game} set={setGame} options={[['', 'Tous les jeux'], ...gameNames.map((g) => [g, g] as const)]} />
         <Select label="Source" value={origin} set={setOrigin} options={Object.entries(ORIGINS) as [keyof typeof ORIGINS, string][]} />
         <Select label="Tri" value={sort} set={setSort} options={Object.entries(SORTS) as [Sort, string][]} />
-        <button className="btn" aria-pressed={favorites} style={favorites ? { color: 'var(--yellow)', borderColor: 'var(--yellow)' } : undefined} onClick={() => setFavorites(!favorites)}><Star size={16} fill={favorites ? 'currentColor' : 'none'} />Favoris</button>
+        <button className={`btn ${favorites ? 'picked' : ''}`} aria-pressed={favorites} onClick={() => setFavorites(!favorites)}><Star size={16} fill={favorites ? 'currentColor' : 'none'} />Favoris</button>
       </div>
     ))}
     {shown.length ? <VirtualList items={shown} line={view === 'list'} selected={selected} select={select} />
@@ -97,7 +97,7 @@ function VirtualList({ items, line, selected, select }: { items: LibraryItem[]; 
   const gap = line ? 0 : 20;
   const columns = line ? 1 : Math.max(1, Math.floor((box.width + gap) / (260 + gap)));
   const width = (box.width - gap * (columns - 1)) / columns;
-  const height = line ? 84 : Math.round((width * 9) / 16) + 76 + gap;
+  const height = line ? 80 : Math.round((width * 9) / 16) + 56 + gap;
   const rows = Math.ceil(items.length / columns);
   const first = Math.max(0, Math.floor(box.top / height) - 2);
   const end = Math.min(rows, Math.ceil(box.bottom / height) + 2);

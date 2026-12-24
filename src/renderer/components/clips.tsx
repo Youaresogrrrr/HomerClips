@@ -29,20 +29,21 @@ export const ClipCard = memo(function ClipCard({ item, selected, onSelect, line 
   const [menu, setMenu] = useState<Anchor | null>(null);
   const close = useCallback(() => setMenu(null), []);
   const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
+  const spec = `${item.height}p · ${item.fps} i/s`;
   const shot = (
     <div className="shot">
       <img src={media('thumb', item.id)} alt="" loading="lazy" draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
       {onSelect && <button className="pick" aria-label={`Sélectionner ${item.name}`} aria-pressed={selected} onClick={(e) => { e.stopPropagation(); onSelect(item.id, e.shiftKey); }}>{selected && <Check size={15} strokeWidth={3} />}</button>}
+      <span className="play-hint"><Play size={20} fill="currentColor" /></span>
       <div className="quick">
         <button aria-label="Favori" title="Favori" onClick={stop(() => act('library:update', item.id, { favorite: !item.favorite }))}><Star size={16} fill={item.favorite ? 'currentColor' : 'none'} /></button>
         <button aria-label="Modifier" title="Modifier" onClick={stop(() => go({ page: 'editor', itemId: item.id }))}><Scissors size={16} /></button>
         <button aria-label="Plus d’actions" title="Plus d’actions" onClick={(e) => { e.stopPropagation(); setMenu(below(e)); }}><Ellipsis size={16} /></button>
       </div>
       {item.favorite && <Star className="star" size={16} fill="currentColor" />}
-      <span className="time">{clock(item.duration)}</span>
+      <span className="time" title={spec}>{clock(item.duration)}</span>
     </div>
   );
-  const spec = `${item.height}p · ${item.fps} i/s`;
   return (
     <article className={`clip ${selected ? 'selected' : ''}`} tabIndex={0} aria-label={item.name} onClick={() => play(item.id)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) play(item.id); }}
@@ -51,7 +52,7 @@ export const ClipCard = memo(function ClipCard({ item, selected, onSelect, line 
       {line ? <>
         <strong className="cut">{item.name}</strong><span className="cut muted">{item.game}</span><span className="muted">{clock(item.duration)}</span><span className="muted">{spec}</span><span className="muted cut">{ago(item.createdAt)}</span>
         <button className="icon-btn" aria-label="Plus d’actions" onClick={(e) => { e.stopPropagation(); setMenu(below(e)); }}><Ellipsis size={18} /></button>
-      </> : <div className="clip-text"><strong className="cut">{item.name}</strong><span className="muted cut">{item.name === item.game ? '' : `${item.game} · `}{ago(item.createdAt)}</span><span className="muted cut">{spec}</span></div>}
+      </> : <div className="clip-text"><strong className="cut">{item.name}</strong><span className="muted cut" title={spec}>{item.name === item.game ? '' : `${item.game} · `}{ago(item.createdAt)}</span></div>}
       {menu && <span onClick={(e) => e.stopPropagation()}><ClipMenu item={item} at={menu} close={close} /></span>}
     </article>
   );

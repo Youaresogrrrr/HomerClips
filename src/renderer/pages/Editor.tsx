@@ -160,7 +160,7 @@ function Workspace({ item }: { item: LibraryItem }) {
         <Stage item={item} project={project} video={video} back={back} onClick={toggle} />
         <div className="transport">
           <button className="icon-btn" aria-label="Aller au début" onClick={() => seek(segments[0].start)}><SkipBack size={18} /></button>
-          <button className="icon-btn" style={{ background: 'var(--yellow)', color: '#080808' }} aria-label={playing ? 'Pause' : 'Lecture'} title="Espace" onClick={toggle}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
+          <button className="icon-btn solid" aria-label={playing ? 'Pause' : 'Lecture'} title="Espace" onClick={toggle}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
           <button className="icon-btn" aria-label="Aller à la fin" onClick={() => seek(segments.at(-1)!.end - 0.05)}><SkipForward size={18} /></button>
           <span className="clock">{clock(time, true)} <span className="muted">/ {clock(item.duration, true)}</span></span>
           <button className="btn" disabled={!canSplit} title="Couper (S)" onClick={split}><Scissors size={16} />Couper</button>

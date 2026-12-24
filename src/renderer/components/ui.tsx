@@ -13,7 +13,7 @@ export function Select<T extends string | number>({ value, options, set, label }
       <select aria-label={label} value={value} onChange={(e) => set(options[e.target.selectedIndex][0])}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
-      <ChevronDown size={16} />
+      <span className="cut" aria-hidden>{options.find(([v]) => v === value)?.[1]}</span><ChevronDown size={16} />
     </span>
   );
 }
@@ -40,9 +40,10 @@ export function Field({ title, hint, children }: { title: string; hint?: ReactNo
   return <div className="field"><div><h3>{title}</h3>{hint && <p>{hint}</p>}</div><div>{children}</div></div>;
 }
 
-export const Bar = ({ value }: { value: number }) => <div className="bar" role="progressbar" aria-valuenow={Math.round(value * 100)}><i style={{ transform: `scaleX(${value})` }} /></div>;
+/** `calm`: a plain measure, not something in progress. */
+export const Bar = ({ value, calm }: { value: number; calm?: boolean }) => <div className={`bar ${calm ? 'calm' : ''}`} role="progressbar" aria-valuenow={Math.round(value * 100)}><i style={{ transform: `scaleX(${value})` }} /></div>;
 export const Empty = ({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children: ReactNode; action?: ReactNode }) =>
-  <div className="empty"><Icon size={28} strokeWidth={1.6} /><h3>{title}</h3><p>{children}</p>{action}</div>;
+  <div className="empty"><Icon size={24} /><h3>{title}</h3><p>{children}</p>{action}</div>;
 export const Status = ({ tone, children }: { tone: '' | 'yellow' | 'green' | 'red' | 'rec'; children: ReactNode }) => <span className="status"><i className={`dot ${tone}`} />{children}</span>;
 
 export interface Anchor { x: number; y: number; right?: boolean }

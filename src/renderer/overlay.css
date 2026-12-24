@@ -1,9 +1,9 @@
 html, body { margin: 0; background: transparent; overflow: hidden; }
 body { font: 400 14px/1.35 'Archivo Variable', 'Segoe UI', sans-serif; color: #fff; }
-.box { --shift: 60px; position: relative; overflow: hidden; margin: 8px; height: 84px; display: flex; gap: 14px; align-items: center; padding: 0 18px 0 12px; box-sizing: border-box; background: #101010; border: 1px solid #333; border-radius: 12px;
+.box { --shift: 60px; position: relative; overflow: hidden; margin: 8px; height: 84px; display: flex; gap: 14px; align-items: center; padding: 0 18px 0 12px; box-sizing: border-box; background: #19191b; border: 1px solid #353538; border-radius: 16px;
   animation: enter 320ms cubic-bezier(.2, .9, .2, 1) both, leave 260ms cubic-bezier(.6, 0, .8, .3) 3.8s forwards; }
 .from-left { --shift: -60px; }
-.visual { position: relative; width: 52px; height: 60px; display: grid; place-items: center; flex: none; border-radius: 7px; overflow: hidden; }
+.visual { position: relative; width: 52px; height: 60px; display: grid; place-items: center; flex: none; border-radius: 8px; overflow: hidden; }
 .visual.wide { width: 107px; background: #000; }
 .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: reveal 380ms cubic-bezier(.2, .8, .2, 1) 620ms both; }
 svg { width: 38px; height: 38px; fill: #ffd400; }
@@ -13,8 +13,8 @@ svg { width: 38px; height: 38px; fill: #ffd400; }
 .play { transform-origin: 32px 32px; animation: pop 260ms cubic-bezier(.3, 1.6, .5, 1) 300ms both; }
 .text { min-width: 0; animation: text 280ms cubic-bezier(.2, .8, .2, 1) 200ms both; }
 b, .text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-b { font-weight: 660; font-stretch: 106%; font-size: 16px; }
-.text span { color: #a0a0a0; }
+b { font-weight: 600; font-stretch: 104%; font-size: 16px; }
+.text span { color: #a3a3a9; }
 .line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffd400; transform-origin: left; animation: time 3.6s linear 200ms both; }
 .error .line { background: #ef4444; }
 .record .play, .record .line { fill: #ef4444; background: #ef4444; }

@@ -58,7 +58,7 @@ L'apparence est décrite dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 Publier une version :
 
 1. Augmenter `version` dans `package.json`, puis `npm run dist`.
-2. Créer une Release GitHub publique, avec un tag `v` suivi de la version (`v1.4.0`).
+2. Créer une Release GitHub publique, avec un tag `v` suivi de la version (`v1.5.0`).
 3. Y joindre trois fichiers de `release/` : `HomerClips-Setup-<version>.exe`, son `.blockmap` et `latest.yml`. Sans `latest.yml`, la mise à jour n'est pas vue.
 
 Le dépôt doit être public : l'application le lit sans compte. L'installateur n'est pas signé, seul son SHA-512 est vérifié ; protéger le compte GitHub par la double authentification.

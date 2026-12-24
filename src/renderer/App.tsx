@@ -17,10 +17,11 @@ import { Home } from './pages/Home';
 import { LibraryPage } from './pages/LibraryPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-const NAV: ([Page, string, LucideIcon] | null)[] = [
-  ['home', 'Accueil', House], ['clips', 'Mes Clips', Film], ['recordings', 'Enregistrements', Clapperboard], ['editor', 'Éditeur vidéo', Scissors], null,
-  ['autoclip', 'Auto Clipping', Radar], ['ai', 'Intelligence artificielle', Sparkles], ['cloud', 'Cloud', Cloud], null,
-  ['games', 'Mes Jeux', Gamepad2], ['crosshair', 'Viseur', Crosshair], ['settings', 'Paramètres', Settings2],
+const NAV: ([Page, string, LucideIcon] | string)[] = [
+  ['home', 'Accueil', House],
+  'Vidéos', ['clips', 'Mes Clips', Film], ['recordings', 'Enregistrements', Clapperboard], ['editor', 'Éditeur vidéo', Scissors],
+  'Automatique',  ['autoclip', 'Auto Clipping', Radar], ['ai', 'Intelligence artificielle', Sparkles], ['cloud', 'Cloud', Cloud],
+  'Configuration',  ['games', 'Mes Jeux', Gamepad2], ['crosshair', 'Viseur', Crosshair], ['settings', 'Paramètres', Settings2],
 ];
 
 export function App() {
@@ -38,13 +39,13 @@ export function App() {
           <div className="brand"><img src={collapsed ? mark : logo} alt="HomerClips" /></div>
           <nav className="nav" aria-label="Navigation principale">
             {NAV.map((entry, i) => {
-              if (!entry) return <div className="gap" key={i} />;
+              if (typeof entry === 'string') return <h2 key={i}>{entry}</h2>;
               const [page, label, Icon] = entry;
-              return <button key={page} title={collapsed ? label : undefined} aria-label={label} aria-current={route.page === page ? 'page' : undefined} onClick={() => go({ page })}><Icon size={19} /><span>{label}</span></button>;
+              return <button key={page} title={collapsed ? label : undefined} aria-label={label} aria-current={route.page === page ? 'page' : undefined} onClick={() => go({ page })}><Icon size={18} /><span>{label}</span></button>;
             })}
           </nav>
           <button className="fold" aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'} onClick={() => saveSettings({ ui: { sidebarCollapsed: !collapsed } })}>
-            {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}<span>Réduire</span>
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Réduire</span>
           </button>
         </aside>
         <TopBar />
@@ -91,7 +92,7 @@ function TopBar() {
         <input ref={search} type="search" placeholder="Rechercher une vidéo ou un jeu" aria-label="Rechercher" value={query} onChange={(e) => {
           setQuery(e.target.value);
           if (e.target.value && route.page !== 'clips' && route.page !== 'recordings') { const q = e.target.value; go({ page: 'clips' }); setQuery(q); }
-        }} />
+        }} />{!query && <kbd>Ctrl F</kbd>}
       </label>
       <div className="space" />
       <UpdatePrompt />

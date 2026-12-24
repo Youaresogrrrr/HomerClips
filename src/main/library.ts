@@ -64,7 +64,7 @@ export class Library extends EventEmitter {
       createdAt: Date.now(), size: fs.statSync(file).size, favorite: false, tracks: info.tracks?.length ? info.tracks : undefined,
       duration: media.duration, width: media.width, height: media.height, fps: media.fps,
     };
-    await runFfmpeg(['-v', 'error', '-ss', String(media.duration * 0.6), '-i', file, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', path.join(this.cache, `${item.id}.jpg`)])
+    await runFfmpeg(['-v', 'error', '-ss', String(media.duration * 0.6), '-i', file, '-frames:v', '1', '-vf', 'scale=1280:-2', '-q:v', '4', path.join(this.cache, `${item.id}.jpg`)])
       .catch((error) => console.error('Miniature :', error));
     this.store.data = [item, ...this.store.data];
     this.changed();

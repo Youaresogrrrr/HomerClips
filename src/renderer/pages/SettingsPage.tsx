@@ -59,7 +59,7 @@ function Section({ id }: { id: string }) {
   if (id === 'cloud') return <Field title="Sauvegarde en ligne" hint="Aucun serveur HomerClips n’existe pour l’instant. Vos vidéos restent sur ce PC."><Status tone="">Non disponible</Status></Field>;
   if (id === 'storage') return <>
     <Field title="Dossier des vidéos" hint={s.storage.folder}><button className="btn" onClick={() => act('storage:open')}><FolderOpen size={16} />Ouvrir</button><button className="btn" onClick={() => { call('storage:choose').then(() => refreshInfo(), () => {}); }}>Changer</button></Field>
-    <div className="stack" style={{ gap: 10 }}><div className="spread"><h3>Espace disque</h3><span className="muted small">{bytes(info.diskFree)} libres sur {bytes(info.diskTotal)}</span></div><Bar value={1 - info.diskFree / info.diskTotal} /><p className="muted small">HomerClips utilise {bytes(info.libraryBytes)}. Les vidéos déjà créées restent dans leur dossier d’origine si vous en changez.</p></div>
+    <div className="stack" style={{ gap: 10 }}><div className="spread"><h3>Espace disque</h3><span className="muted small">{bytes(info.diskFree)} libres sur {bytes(info.diskTotal)}</span></div><Bar calm value={1 - info.diskFree / info.diskTotal} /><p className="muted small">HomerClips utilise {bytes(info.libraryBytes)}. Les vidéos déjà créées restent dans leur dossier d’origine si vous en changez.</p></div>
   </>;
   return <>
     <div className="stack"><img src={logo} alt="HomerClips" style={{ height: 40 }} /><p className="muted">Version {info.version}</p></div>
