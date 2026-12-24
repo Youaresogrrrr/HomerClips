@@ -2,9 +2,9 @@ import type { EncoderId, Settings } from './types.ts';
 
 type Video = Settings['video'];
 export const PRESETS = {
-  low: { height: 360, fps: 24, bitrate: 2 },
-  standard: { height: 720, fps: 60, bitrate: 10 },
-  high: { height: 1080, fps: 60, bitrate: 20 },
+  low: { height: 360, fps: 24, bitrate: 3 },
+  standard: { height: 720, fps: 60, bitrate: 15 },
+  high: { height: 1080, fps: 60, bitrate: 40 },
 } as const satisfies Record<string, Pick<Video, 'height' | 'fps' | 'bitrate'>>;
 
 const VENDORS = { nvidia: 'nvenc', amd: 'amf', intel: 'qsv' } as const;

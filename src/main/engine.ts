@@ -38,6 +38,15 @@ export type Recovery = (save: (file: Finished) => Promise<void>) => Promise<void
  * the last pieces joined, a recording is every piece since its start. Nothing is
  * encoded twice.
  */
+/**
+ * Windows drops frames unevenly when the limit is close to the refresh rate of the screen: asking
+ * for 144 on a 165 Hz screen gave 111. Every frame is taken, and FFmpeg keeps the wanted number.
+ */
+const CAPTURE_LIMIT = 1000;
+
+/** NVENC always converts colours with the BT.601 matrix. The file must say so, or players show wrong colours. */
+const colors = (matrix: 'bt709' | 'smpte170m') => `setparams=colorspace=${matrix}:color_primaries=bt709:color_trc=bt709:range=tv`;
+
 const sessionOf = (file: string) => path.basename(file).split('-')[1];
 
 export class Engine extends EventEmitter {
@@ -164,11 +173,11 @@ export class Engine extends EventEmitter {
 
     // The first frame is placed on the wall clock, sound does the same in AudioMixer.
     const clock = `setpts='PTS+if(eq(N,0),st(0,(RTCTIME/1000000-${((origin + PICTURE_SHIFT_MS) / 1000).toFixed(3)})/TB-PTS),0)*0+ld(0)'`;
-    const grab = `gfxcapture=${input}:max_framerate=${fps}:capture_cursor=${s.capture.cursor ? 1 : 0}:width=${size.width}:height=${size.height}:resize_mode=scale_aspect:scale_mode=bicubic,${clock}`;
+    const grab = `gfxcapture=${input}:max_framerate=${CAPTURE_LIMIT}:capture_cursor=${s.capture.cursor ? 1 : 0}:width=${size.width}:height=${size.height}:resize_mode=scale_aspect:scale_mode=bicubic,${clock}`;
     const viaMemory = !encoder.endsWith('nvenc');
     const pairs = Array.from({ length: tracks.length + 1 }, (_, i) => i);
     const sound = tracks.length ? `;[0:a]asplit=${pairs.length}${pairs.map((i) => `[s${i}]`).join('')};${pairs.map((i) => `[s${i}]pan=stereo|c0=c${i * 2}|c1=c${i * 2 + 1}[a${i}]`).join(';')}` : '';
-    const graph = `${grab}${viaMemory ? ',hwdownload,format=bgra,format=nv12' : ''}[v]${sound}`;
+    const graph = `${grab}${viaMemory ? `,hwdownload,format=bgra,scale=out_color_matrix=bt709:out_range=tv,format=nv12,${colors('bt709')}` : `,${colors('smpte170m')}`}[v]${sound}`;
     const codec: Record<string, string[]> = {
       h264_nvenc: ['-preset', 'p4', '-tune', 'hq', '-rc', 'vbr', '-forced-idr', '1'],
       hevc_nvenc: ['-preset', 'p4', '-tune', 'hq', '-rc', 'vbr', '-forced-idr', '1'],
@@ -210,15 +219,20 @@ export class Engine extends EventEmitter {
     });
     let lastError = '';
     let frames = { count: 0, at: 0 };
+    let progress = '';
     child.stderr!.on('data', (chunk) => {
-      const text = String(chunk);
-      const stat = [...text.matchAll(/frame=\s*(\d+)/g)].at(-1);
-      if (stat) {
+      // FFmpeg sends its progress line in small pieces.
+      const lines = (progress + chunk).split(/[\r\n]+/);
+      progress = lines.pop()!;
+      for (const line of lines) {
+        const stat = /frame=\s*(\d+)(?:.*?dup=(\d+))?/.exec(line);
+        if (!stat) { if (line.trim()) lastError = line.trim(); continue; }
         const now = Date.now();
-        const count = Number(stat[1]);
-        if (frames.at && now > frames.at) this.state.measuredFps = Math.round(((count - frames.count) * 1000) / (now - frames.at));
+        // Repeated images are left out, to show what the game really delivers.
+        const count = Number(stat[1]) - Number(stat[2] ?? 0);
+        if (frames.at && now > frames.at) this.state.measuredFps = Math.max(0, Math.round(((count - frames.count) * 1000) / (now - frames.at)));
         frames = { count, at: now };
-      } else if (text.trim()) lastError = text.trim().split(/\r?\n/).at(-1)!;
+      }
     });
     child.stdin!.on('error', () => { /* Process already gone. */ });
     child.on('error', (error) => { lastError = error.message; });
@@ -289,20 +303,30 @@ export class Engine extends EventEmitter {
     });
   }
 
-  private async join(parts: Segment[], target: string) {
+  /** In each piece the sound is older than the picture: the end of the sound is in the next piece. */
+  private async soundAfter(parts: Segment[]): Promise<Segment | undefined> {
+    const last = parts.at(-1)!;
+    const next = () => this.segments.find((s) => s.from >= last.to - 1 && sessionOf(s.file) === sessionOf(last.file));
+    if (last.tracks.length && !next() && this.session) await this.waitFor(last.to + 1, 2000);
+    return next();
+  }
+
+  private async join(parts: Segment[], target: string, tail?: Segment) {
     const list = path.join(this.dir, `join-${Date.now()}${this.counter++}.txt`);
-    const inputs = joinList(parts.map((p) => p.file));
-    fs.writeFileSync(list, inputs);
-    const concat = ['-protocol_whitelist', 'file,concat', '-f', 'concat', '-safe', '0', '-i', list];
+    const soundList = path.join(this.dir, `join-${Date.now()}${this.counter++}.txt`);
+    fs.writeFileSync(list, joinList(parts.map((p) => p.file)));
+    fs.writeFileSync(soundList, joinList([...parts, ...(tail ? [tail] : [])].map((p) => p.file)));
+    const concat = (file: string) => ['-protocol_whitelist', 'file,concat', '-f', 'concat', '-safe', '0', '-i', file];
+    const seconds = parts.reduce((sum, p) => sum + p.to - p.from, 0) / 1000;
     const names = parts[0].tracks.length ? ['Mix complet', ...parts[0].tracks] : [];
     try {
-      await runFfmpeg(['-v', 'error', '-itsoffset', String(PICTURE_SHIFT_MS / 1000), ...concat, ...concat,
+      await runFfmpeg(['-v', 'error', '-itsoffset', String(PICTURE_SHIFT_MS / 1000), ...concat(list), ...concat(soundList),
         // Drops the sound heard before the first picture. Slightly early, so that picture is always kept.
-        '-ss', String(PICTURE_SHIFT_MS / 1000 - 0.01), '-map', '0:v', '-map', '1:a', '-c', 'copy', ...(parts[0].hevc ? ['-tag:v', 'hvc1'] : []),
+        '-ss', String(PICTURE_SHIFT_MS / 1000 - 0.01), ...(tail ? ['-t', (seconds + 0.03).toFixed(3)] : []), '-map', '0:v', '-map', '1:a', '-c', 'copy', ...(parts[0].hevc ? ['-tag:v', 'hvc1'] : []),
         ...names.flatMap((name, i) => [`-metadata:s:a:${i}`, `title=${name}`, `-metadata:s:a:${i}`, `handler_name=${name}`, `-disposition:a:${i}`, i ? '0' : 'default']),
         // Moving the index to the front rewrites the whole file: only worth it for short videos.
         ...(parts.length <= 1200 ? ['-movflags', '+faststart'] : []), target]);
-    } finally { fs.rmSync(list, { force: true }); }
+    } finally { for (const file of [list, soundList]) fs.rmSync(file, { force: true }); }
   }
 
   /** Saves a period of the replay. Without argument: the last N seconds. */
@@ -319,7 +343,7 @@ export class Engine extends EventEmitter {
       if (!parts.length) throw new Error('Le Replay ne contient encore aucune image.');
       const { label, tracks } = parts[0];
       const file = makePath(label);
-      await this.join(parts, file);
+      await this.join(parts, file, await this.soundAfter(parts));
       return { file, game: label, from: parts[0].from, tracks };
     } finally {
       this.holds.delete(from);
@@ -351,7 +375,7 @@ export class Engine extends EventEmitter {
       for (const parts of groups) {
         const { label, tracks } = parts[0];
         const file = makePath(label);
-        await this.join(parts, file);
+        await this.join(parts, file, await this.soundAfter(parts));
         files.push({ file, game: label, from: parts[0].from, tracks });
       }
       fs.rmSync(this.markerFile(), { force: true });

@@ -77,8 +77,8 @@ export const resolveEncoder = async (video: Pick<Settings['video'], 'device' | '
 export async function exportCodec(): Promise<string[]> {
   const id = await resolveEncoder({ device: 'gpu', gpu: 'auto', codec: 'h264' });
   const common = ['-pix_fmt', id === 'h264_qsv' ? 'nv12' : 'yuv420p', '-c:v', id];
-  if (id === 'h264_nvenc') return [...common, '-preset', 'p5', '-rc', 'vbr', '-cq', '20', '-b:v', '0'];
-  if (id === 'h264_amf') return [...common, '-quality', 'quality', '-rc', 'cqp', '-qp_i', '20', '-qp_p', '22'];
+  if (id === 'h264_nvenc') return [...common, '-preset', 'p5', '-rc', 'vbr', '-cq', '18', '-b:v', '0'];
+  if (id === 'h264_amf') return [...common, '-quality', 'quality', '-rc', 'cqp', '-qp_i', '18', '-qp_p', '20'];
   if (id === 'h264_qsv') return [...common, '-global_quality', '21'];
-  return [...common, '-preset', 'veryfast', '-crf', '20'];
+  return [...common, '-preset', 'veryfast', '-crf', '18'];
 }

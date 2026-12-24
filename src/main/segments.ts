@@ -51,9 +51,10 @@ export const SOUND_DELAY_MS = 180;
 /**
  * FFmpeg holds the picture back whenever sound is behind it, and reads sound in packets of
  * 85 ms: the picture would then move only once per packet. During the capture it is labelled
- * earlier than sound by more than one packet, and joining puts the shift back.
+ * earlier than sound by several packets, and joining puts the shift back. Measured at 144 images
+ * per second: a margin of 120 ms repeats up to 3 images out of 4, 220 ms and more repeats none.
  */
-export const PICTURE_SHIFT_MS = SOUND_DELAY_MS + 120;
+export const PICTURE_SHIFT_MS = SOUND_DELAY_MS + 420;
 
 /** How many frames of silence to insert, or how many incoming frames to drop, to stay on the wall clock. */
 export function syncFrames(written: number, expectedEnd: number, incoming: number, aligned: boolean, tolerance = RATE * 0.15) {
